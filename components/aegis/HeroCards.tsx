@@ -1,5 +1,6 @@
 'use client';
 
+import { usePortfolioStore } from '@/app/store/portfolio-store';
 import { motion } from 'framer-motion';
 import { DollarSign, TrendingUp, Activity, Brain } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -111,7 +112,9 @@ const cards = [
 
 function HeroCard({ card, index }: { card: typeof cards[0]; index: number }) {
   const Icon = card.icon;
-  const count = useCountUp(card.value, 1200);
+  const storeValue = usePortfolioStore((state) => state.portfolioValue);
+  const liveValue = card.id === 'portfolio' ? storeValue : card.value;
+  const count = useCountUp(liveValue, 1200);
 
   const displayVal =
     card.id === 'portfolio'

@@ -1,3 +1,8 @@
+'use client';
+import { useEffect } from 'react';
+import { usePortfolioStore } from '@/app/store/portfolio-store';
+
+
 import TopNav from '@/components/aegis/TopNav';
 import Sidebar from '@/components/aegis/Sidebar';
 import HeroCards from '@/components/aegis/HeroCards';
@@ -11,7 +16,20 @@ import ActivityFeed from '@/components/aegis/ActivityFeed';
 import Footer from '@/components/aegis/Footer';
 
 export default function Home() {
-  return (
+  useEffect(() => {
+      const ws = new WebSocket('ws://localhost:8000/ws/portfolio'); // ← your Python server URL
+
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        usePortfolioStore.getState().setPortfolioValue(data.portfolioValue);
+      };
+
+      ws.onerror = (err) => console.error('WebSocket error:', err);
+      ws.onclose = () => console.log('WebSocket closed');
+
+      return () => ws.close();
+    }, []);
+  return (  
     <main className="min-h-screen bg-[#09090B] relative overflow-x-hidden">
       {/* Ambient background glows */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
