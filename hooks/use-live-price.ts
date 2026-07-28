@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { usePortfolioStore } from '@/app/store/portfolio-store';
 
 export function useLivePrice() {
   const [price, setPrice] = useState<number | null>(null);
@@ -15,10 +16,16 @@ export function useLivePrice() {
     ws.onmessage = (event) => {
       const data = JSON.parse(event.data);
       setPrice(data.price);
+
+      const { positions, setPositions } = usePortfolioStore.getState();
+      const updated = positions.map((p) =>
+        p.symbol === 'SPY' ? { ...p, currentPrice: data.price } : p
+      );
+      setPositions(updated);
     };
 
     return () => ws.close();
   }, []);
 
   return { price, connected, mounted };
-}
+}   
