@@ -33,10 +33,8 @@ export default function Home() {
 
       {/* Temporary live price test - remove once confirmed working */}
       <div className="text-white p-4 bg-white/5 rounded-xl">
-      {mounted
-      ? `Live Price: ${price ?? 'connecting...'} | Status: ${connected ? '🟢 connected' : '🔴 disconnected'}`
-      : 'Loading...'}
-      </div>
+  {mounted ? `Status: ${connected ? '🟢 connected' : '🔴 disconnected'}` : 'Loading...'}
+</div>
 
       <HeroCards />
 
