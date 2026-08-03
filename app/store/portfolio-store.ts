@@ -41,3 +41,9 @@ export const usePortfolioStore = create<PortfolioState>((set) => ({
   setBuyConfidence: (v) => set({ buyConfidence: v }),
   setPositions: (positions) => set({ positions }),
 }));
+export function calculatePortfolioValue(positions: Position[], cash: number = 12500): number {
+  const positionsValue = positions.reduce((sum, p) => {
+    return sum + p.qty * p.currentPrice;
+  }, 0);
+  return positionsValue + cash;
+}

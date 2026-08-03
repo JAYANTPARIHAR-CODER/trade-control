@@ -12,7 +12,7 @@ import ActivityFeed from '@/components/aegis/ActivityFeed';
 import Footer from '@/components/aegis/Footer';
 
 export default function Home() {
-  const { price, connected, mounted } = useLivePrice(); // ✅ called directly in component body
+  const { connected, mounted } = useLivePrice(); // ✅ called directly in component body
 
   return (
     <>
@@ -33,8 +33,8 @@ export default function Home() {
 
       {/* Temporary live price test - remove once confirmed working */}
       <div className="text-white p-4 bg-white/5 rounded-xl">
-  {mounted ? `Status: ${connected ? '🟢 connected' : '🔴 disconnected'}` : 'Loading...'}
-</div>
+      {mounted ? `Status: ${connected ? '🟢 connected' : '🔴 disconnected'}` : 'Loading...'}
+      </div>
 
       <HeroCards />
 
