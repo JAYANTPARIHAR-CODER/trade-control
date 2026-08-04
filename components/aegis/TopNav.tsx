@@ -1,9 +1,28 @@
 'use client';
 
-import { motion } from 'framer-motion';
-import { Bell, Search, Settings, ChevronDown } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Bell, Search, Settings, ChevronDown,
+  User, KeyRound, Plug, Sun, Moon, LifeBuoy, LogOut
+} from 'lucide-react';
 
 export default function TopNav() {
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(true);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   return (
     <motion.header
       initial={{ opacity: 0, y: -20 }}
@@ -52,14 +71,103 @@ export default function TopNav() {
           <Settings className="w-4 h-4 text-white/60" />
         </button>
 
-        {/* Avatar */}
-        <button className="flex items-center gap-2 px-2 py-1.5 rounded-xl glass glass-hover">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-            <span className="text-xs font-bold text-white">JD</span>
-          </div>
-          <ChevronDown className="w-3 h-3 text-white/40" />
-        </button>
+        {/* Profile Dropdown */}
+        <div className="relative" ref={dropdownRef}>
+          <button
+            id="profile-dropdown-trigger"
+            onClick={() => setDropdownOpen((prev) => !prev)}
+            className="flex items-center gap-2 px-2 py-1.5 rounded-xl glass glass-hover"
+            aria-haspopup="true"
+            aria-expanded={dropdownOpen}
+          >
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+              <span className="text-xs font-bold text-white">JD</span>
+            </div>
+            <motion.span
+              animate={{ rotate: dropdownOpen ? 180 : 0 }}
+              transition={{ duration: 0.2 }}
+              className="inline-flex"
+            >
+              <ChevronDown className="w-3 h-3 text-white/40" />
+            </motion.span>
+          </button>
+
+          <AnimatePresence>
+            {dropdownOpen && (
+              <motion.div
+                id="profile-dropdown-menu"
+                role="menu"
+                initial={{ opacity: 0, y: -8, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -8, scale: 0.97 }}
+                transition={{ duration: 0.18, ease: 'easeOut' }}
+                className="absolute right-0 mt-2 w-60 rounded-2xl border border-white/[0.08] bg-[#0d0d12]/90 backdrop-blur-xl shadow-2xl shadow-black/60 overflow-hidden z-50"
+              >
+                {/* Profile Header */}
+                <div className="flex items-center gap-3 px-4 py-3 border-b border-white/[0.07]">
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shrink-0">
+                    <span className="text-sm font-bold text-white">JD</span>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-white truncate">James D.</p>
+                    <p className="text-xs text-white/40 truncate">james@aegis.demo</p>
+                  </div>
+                </div>
+
+                {/* Menu Items */}
+                <div className="py-1.5">
+                  <MenuItem icon={<User className="w-4 h-4" />} label="Account Settings" />
+                  <MenuItem icon={<Plug className="w-4 h-4" />} label="API Connections" />
+
+                  {/* Theme Toggle */}
+                  <button
+                    id="theme-toggle"
+                    role="menuitem"
+                    onClick={() => setDarkMode((d) => !d)}
+                    className="w-full flex items-center justify-between gap-3 px-4 py-2.5 text-sm text-white/70 hover:text-white hover:bg-white/[0.05] transition-all group"
+                  >
+                    <span className="flex items-center gap-3">
+                      {darkMode
+                        ? <Moon className="w-4 h-4 text-blue-400" />
+                        : <Sun className="w-4 h-4 text-yellow-400" />}
+                      <span>Theme</span>
+                    </span>
+                    <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-white/[0.07] text-white/40 group-hover:text-white/60">
+                      {darkMode ? 'Dark' : 'Light'}
+                    </span>
+                  </button>
+
+                  <MenuItem icon={<LifeBuoy className="w-4 h-4" />} label="Help & Docs" />
+                </div>
+
+                {/* Sign Out */}
+                <div className="border-t border-white/[0.07] py-1.5">
+                  <button
+                    id="sign-out-btn"
+                    role="menuitem"
+                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-400 hover:text-red-300 hover:bg-red-500/[0.08] transition-all"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Sign Out
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
     </motion.header>
+  );
+}
+
+function MenuItem({ icon, label }: { icon: React.ReactNode; label: string }) {
+  return (
+    <button
+      role="menuitem"
+      className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-white/70 hover:text-white hover:bg-white/[0.05] transition-all"
+    >
+      <span className="text-white/40 group-hover:text-white/70">{icon}</span>
+      {label}
+    </button>
   );
 }
