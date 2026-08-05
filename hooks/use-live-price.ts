@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { usePortfolioStore, calculatePortfolioValue } from '@/app/store/portfolio-store';
 
 export function useLivePrice() {
-  const [prices, setPrices] = useState<Record<string, number> | null>(null);
+  const [prices, setPrices] = useState<
+  Record<string,{price: number;buyConfidence: number;}> | null>(null);
   const [connected, setConnected] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -18,9 +19,17 @@ export function useLivePrice() {
       setPrices(data);
 
       const { positions, setPositions, setPortfolioValue } = usePortfolioStore.getState();
-      const updated = positions.map((p) =>
-        data[p.symbol] !== undefined ? { ...p, currentPrice: data[p.symbol] } : p
-      );
+      const updated = positions.map((p) => {
+      const live = data[p.symbol];
+
+      if (!live) return p;
+
+      return {
+        ...p,
+        currentPrice: live.price,
+        buyConfidence: live.buyConfidence,
+      };
+    });
       setPositions(updated);
       setPortfolioValue(calculatePortfolioValue(updated));
     };
