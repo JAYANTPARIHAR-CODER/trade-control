@@ -17,17 +17,31 @@ export default function RiskEnginePanel() {
 
   const currentLevel = riskValue < 40 ? riskLevels[0] : riskValue < 75 ? riskLevels[1] : riskLevels[2];
 
-  const handleLiquidate = () => {
+  const handleLiquidate = async () => {
     setLiquidating(true);
-    setTimeout(() => setLiquidating(false), 1500);
+    try {
+      const res = await fetch('http://localhost:8000/api/liquidate', { method: 'POST' });
+      const data = await res.json();
+      console.log(data.message);
+    } catch (err) {
+      console.error('Liquidate failed:', err);
+    } finally {
+      setLiquidating(false);
+    }
   };
 
-  const handleReset = () => {
+  const handleReset = async () => {
     setResetting(true);
-    setTimeout(() => {
+    try {
+      const res = await fetch('http://localhost:8000/api/reset', { method: 'POST' });
+      const data = await res.json();
+      console.log(data.message);
       setRiskValue(35);
+    } catch (err) {
+      console.error('Reset failed:', err);
+    } finally {
       setResetting(false);
-    }, 1500);
+    }
   };
 
   return (
