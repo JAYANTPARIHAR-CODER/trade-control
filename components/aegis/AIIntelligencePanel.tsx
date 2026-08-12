@@ -4,15 +4,22 @@ import { motion } from 'framer-motion';
 import { Brain, Cpu, Activity, Gauge } from 'lucide-react';
 import { aiSignals } from '@/lib/dummyData';
 import type { AISignal } from '@/lib/types';
+import { usePortfolioStore } from '@/app/store/portfolio-store';
 
-const iconMap: Record<string, any> = {
+const iconMap: Record<string, React.ComponentType<any>> = {
   '1': Brain,
   '2': Cpu,
   '3': Activity,
   '4': Gauge,
 };
 
-function SignalCard({ signal, index }: { signal: AISignal; index: number }) {
+function getRecommendation(confidence: number) {
+  if (confidence > 65) return { label: 'STRONG BUY', color: '#22C55E', emoji: '🟢' };
+  if (confidence >= 40) return { label: 'HOLD', color: '#F59E0B', emoji: '🟡' };
+  return { label: 'SELL', color: '#EF4444', emoji: '🔴' };
+}
+
+function SignalCard({ signal, index, liveValue }: { signal: AISignal; index: number; liveValue?: string }) {
   const Icon = iconMap[signal.id] || Brain;
   return (
     <motion.div
@@ -37,13 +44,18 @@ function SignalCard({ signal, index }: { signal: AISignal; index: number }) {
       <p className="text-[10px] font-semibold tracking-widest text-white/30 mb-1">{signal.label}</p>
       <p className="text-xs text-white/40 mb-2">{signal.sublabel}</p>
       <p className="text-xl font-black" style={{ color: signal.color }}>
-        {signal.value}
+        {liveValue ?? signal.value}
       </p>
     </motion.div>
   );
 }
 
 export default function AIIntelligencePanel() {
+  // PortfolioState may not include buyConfidence in its type definition.
+  // Cast selector state to `any` to safely access runtime property without TypeScript error.
+  const buyConfidence = usePortfolioStore((s) => (s as any).buyConfidence ?? 0);
+  const rec = getRecommendation(buyConfidence);
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -61,14 +73,22 @@ export default function AIIntelligencePanel() {
             <p className="text-sm font-semibold text-white">Neural Network Analysis</p>
           </div>
         </div>
-        <span className="text-[10px] font-semibold text-emerald-400 px-2 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20">
-          ACTIVE
+        <span
+          className="text-[10px] font-semibold px-2 py-1 rounded-md border"
+          style={{ color: rec.color, background: `${rec.color}18`, borderColor: `${rec.color}30` }}
+        >
+          {rec.emoji} {rec.label}
         </span>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         {aiSignals.map((s, i) => (
-          <SignalCard key={s.id} signal={s} index={i} />
+          <SignalCard
+            key={s.id}
+            signal={s}
+            index={i}
+            liveValue={s.id === '1' ? `${buyConfidence}%` : undefined}
+          />
         ))}
       </div>
     </motion.div>

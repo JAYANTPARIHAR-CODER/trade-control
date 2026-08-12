@@ -14,10 +14,15 @@ interface PortfolioState {
   dailyProfit: number;
   dailyProfitPercent: number;
   activePositionsCount: number;
+
+  // Overall ML confidence
+  buyConfidence: number;
+
   positions: Position[];
 
   setPortfolioValue: (v: number) => void;
   setDailyProfit: (v: number, percent: number) => void;
+  setBuyConfidence: (v: number) => void;
   setPositions: (positions: Position[]) => void;
 }
 
@@ -26,6 +31,9 @@ export const usePortfolioStore = create<PortfolioState>((set) => ({
   dailyProfit: 1240,
   dailyProfitPercent: 0.49,
   activePositionsCount: 5,
+
+  // Initial confidence before WebSocket data arrives
+  buyConfidence: 50,
 
   positions: [
     {
@@ -70,7 +78,10 @@ export const usePortfolioStore = create<PortfolioState>((set) => ({
     },
   ],
 
-  setPortfolioValue: (v) => set({ portfolioValue: v }),
+  setPortfolioValue: (v) =>
+    set({
+      portfolioValue: v,
+    }),
 
   setDailyProfit: (v, percent) =>
     set({
@@ -78,7 +89,16 @@ export const usePortfolioStore = create<PortfolioState>((set) => ({
       dailyProfitPercent: percent,
     }),
 
-  setPositions: (positions) => set({ positions }),
+  // Update overall ML confidence
+  setBuyConfidence: (v) =>
+    set({
+      buyConfidence: v,
+    }),
+
+  setPositions: (positions) =>
+    set({
+      positions,
+    }),
 }));
 
 export function calculatePortfolioValue(

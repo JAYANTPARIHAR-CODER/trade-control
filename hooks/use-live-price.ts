@@ -3,8 +3,7 @@ import { useEffect, useState } from 'react';
 import { usePortfolioStore, calculatePortfolioValue } from '@/app/store/portfolio-store';
 
 export function useLivePrice() {
-  const [prices, setPrices] = useState<
-  Record<string,{price: number;buyConfidence: number;}> | null>(null);
+  const [prices, setPrices] = useState<Record<string, number> | null>(null);
   const [connected, setConnected] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -16,22 +15,32 @@ export function useLivePrice() {
     ws.onclose = () => setConnected(false);
     ws.onmessage = (event) => {
       const data = JSON.parse(event.data);
-      setPrices(data);
+      if (data.locked) return;
+
+      const priceMap: Record<string, number> = {};
+      const confidences: number[] = [];
+
+      Object.keys(data).forEach((symbol) => {
+        if (symbol === 'locked') return;
+        priceMap[symbol] = data[symbol].price;
+        confidences.push(data[symbol].buyConfidence);
+      });
+
+      setPrices(priceMap);
 
       const { positions, setPositions, setPortfolioValue } = usePortfolioStore.getState();
-      const updated = positions.map((p) => {
-      const live = data[p.symbol];
-
-      if (!live) return p;
-
-      return {
-        ...p,
-        currentPrice: live.price,
-        buyConfidence: live.buyConfidence,
-      };
-    });
+      const updated = positions.map((p) =>
+        priceMap[p.symbol] !== undefined ? { ...p, currentPrice: priceMap[p.symbol] } : p
+      );
       setPositions(updated);
       setPortfolioValue(calculatePortfolioValue(updated));
+
+      // Average confidence across all tickers
+      if (confidences.length > 0) {
+        const avg = confidences.reduce((a, b) => a + b, 0) / confidences.length;
+        // setBuyConfidence may not exist on the store in all versions — call defensively
+        (usePortfolioStore.getState() as any).setBuyConfidence?.(Math.round(avg * 10) / 10);
+      }
     };
 
     return () => ws.close();
