@@ -1,14 +1,6 @@
 # AEGIS — AI Trading Intelligence Terminal
 
 A full-stack, real-time algorithmic trading dashboard combining live market simulation, a machine-learning buy/sell confidence engine, and portfolio risk management — built to demonstrate production-grade real-time systems architecture.
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/c6c9e153-fbd6-4295-88fe-e4acd58631a9" />
-
-![status](https://img.shields.io/badge/status-active--development-blue)
-![frontend](https://img.shields.io/badge/frontend-Next.js%2013-black)
-![backend](https://img.shields.io/badge/backend-FastAPI-009688)
-![ml](https://img.shields.io/badge/ML-Random%20Forest-orange)
-![language](https://img.shields.io/badge/TypeScript-98.5%25-3178c6)
-
 ---
 
 ## Overview
