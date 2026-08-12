@@ -18,28 +18,30 @@ export function useLivePrice() {
       if (data.locked) return;
 
       const priceMap: Record<string, number> = {};
+      const confidenceMap: Record<string, number> = {};
       const confidences: number[] = [];
 
       Object.keys(data).forEach((symbol) => {
         if (symbol === 'locked') return;
         priceMap[symbol] = data[symbol].price;
+        confidenceMap[symbol] = data[symbol].buyConfidence;
         confidences.push(data[symbol].buyConfidence);
       });
 
       setPrices(priceMap);
 
-      const { positions, setPositions, setPortfolioValue } = usePortfolioStore.getState();
+      const { positions, setPositions, setPortfolioValue, setBuyConfidence } = usePortfolioStore.getState();
       const updated = positions.map((p) =>
-        priceMap[p.symbol] !== undefined ? { ...p, currentPrice: priceMap[p.symbol] } : p
+        priceMap[p.symbol] !== undefined
+          ? { ...p, currentPrice: priceMap[p.symbol], buyConfidence: confidenceMap[p.symbol] }
+          : p
       );
       setPositions(updated);
       setPortfolioValue(calculatePortfolioValue(updated));
 
-      // Average confidence across all tickers
       if (confidences.length > 0) {
         const avg = confidences.reduce((a, b) => a + b, 0) / confidences.length;
-        // setBuyConfidence may not exist on the store in all versions — call defensively
-        (usePortfolioStore.getState() as any).setBuyConfidence?.(Math.round(avg * 10) / 10);
+        setBuyConfidence(Math.round(avg * 10) / 10);
       }
     };
 
