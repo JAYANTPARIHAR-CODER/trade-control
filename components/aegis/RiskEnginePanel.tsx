@@ -1,8 +1,9 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Shield, AlertTriangle, RotateCcw, Activity } from 'lucide-react';
+import { Shield, AlertTriangle, RotateCcw, Activity, Target } from 'lucide-react';
 import { useState } from 'react';
+import { usePortfolioStore } from '@/app/store/portfolio-store';
 
 const riskLevels = [
   { label: 'Safe', value: 25, color: '#22C55E' },
@@ -11,11 +12,24 @@ const riskLevels = [
 ];
 
 export default function RiskEnginePanel() {
+  const positions = usePortfolioStore((s) => s.positions);
+  const [selectedSymbol, setSelectedSymbol] = useState('SPY');
   const [riskValue, setRiskValue] = useState(35);
   const [liquidating, setLiquidating] = useState(false);
   const [resetting, setResetting] = useState(false);
 
   const currentLevel = riskValue < 40 ? riskLevels[0] : riskValue < 75 ? riskLevels[1] : riskLevels[2];
+  const selected = positions.find((p) => p.symbol === selectedSymbol) ?? positions[0];
+
+  // Fake TP/SL levels derived from real entry price
+  const tp1 = selected.entryPrice * 1.05;
+  const tp2 = selected.entryPrice * 1.1;
+  const tp3 = selected.entryPrice * 1.15;
+  const sl = selected.entryPrice * 0.92;
+
+  const riskAmount = selected.qty * (selected.entryPrice - sl);
+  const rewardAmount = selected.qty * (tp2 - selected.entryPrice);
+  const rrRatio = riskAmount > 0 ? (rewardAmount / riskAmount).toFixed(1) : '—';
 
   const handleLiquidate = async () => {
     setLiquidating(true);
@@ -85,11 +99,6 @@ export default function RiskEnginePanel() {
             animate={{ width: `${riskValue}%` }}
             transition={{ duration: 1.2, ease: 'easeOut' }}
           />
-          <div className="absolute inset-0 flex justify-between px-0">
-            {[25, 50, 75].map((m) => (
-              <div key={m} className="w-px h-full bg-white/10" style={{ marginLeft: `${m}%` }} />
-            ))}
-          </div>
         </div>
         <div className="flex justify-between mt-2">
           {riskLevels.map((l) => (
@@ -100,21 +109,75 @@ export default function RiskEnginePanel() {
         </div>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 gap-3 mb-5">
-        <div className="glass rounded-xl p-3">
-          <div className="flex items-center gap-1.5 mb-1">
-            <Activity className="w-3 h-3 text-blue-400" />
-            <span className="text-[10px] text-white/30 tracking-wider">DRAWDOWN</span>
-          </div>
-          <p className="text-sm font-bold text-white">-2.4%</p>
+      {/* Ticker Tabs */}
+      <div className="flex gap-1.5 mb-4 flex-wrap">
+        {positions.map((p) => (
+          <button
+            key={p.symbol}
+            onClick={() => setSelectedSymbol(p.symbol)}
+            className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+              selectedSymbol === p.symbol
+                ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                : 'text-white/40 border border-white/10 hover:text-white/70 hover:bg-white/[0.04]'
+            }`}
+          >
+            {p.symbol}
+          </button>
+        ))}
+      </div>
+
+      {/* Risk/Reward Panel */}
+      <div className="glass rounded-xl p-3.5 mb-4 border border-white/[0.06]">
+        <div className="flex items-center gap-1.5 mb-3">
+          <Target className="w-3.5 h-3.5 text-blue-400" />
+          <span className="text-[10px] font-semibold tracking-wider text-white/40">
+            {selected.symbol} · RISK / REWARD
+          </span>
         </div>
-        <div className="glass rounded-xl p-3">
-          <div className="flex items-center gap-1.5 mb-1">
-            <AlertTriangle className="w-3 h-3 text-amber-400" />
-            <span className="text-[10px] text-white/30 tracking-wider">VAR (95%)</span>
+
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs mb-3">
+          <div className="flex justify-between col-span-2">
+            <span className="text-white/40">Entry</span>
+            <span className="text-white font-semibold tabular-nums">${selected.entryPrice.toFixed(2)}</span>
           </div>
-          <p className="text-sm font-bold text-white">$4,820</p>
+          <div className="flex justify-between">
+            <span className="text-emerald-400/70">TP1</span>
+            <span className="text-emerald-400 font-semibold tabular-nums">${tp1.toFixed(2)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-emerald-400/70">TP2</span>
+            <span className="text-emerald-400 font-semibold tabular-nums">${tp2.toFixed(2)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-emerald-400/70">TP3</span>
+            <span className="text-emerald-400 font-semibold tabular-nums">${tp3.toFixed(2)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-red-400/70">Stop Loss</span>
+            <span className="text-red-400 font-semibold tabular-nums">${sl.toFixed(2)}</span>
+          </div>
+        </div>
+
+        <div className="flex justify-between items-center pt-2 border-t border-white/[0.06] mb-2">
+          <span className="text-[10px] text-white/40">R:R Ratio</span>
+          <span className="text-sm font-bold text-white">1 : {rrRatio}</span>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex justify-between text-[10px]">
+            <span className="text-red-400/70">Risk</span>
+            <span className="text-red-400 font-semibold">${riskAmount.toFixed(0)}</span>
+          </div>
+          <div className="h-1 rounded-full bg-white/5 overflow-hidden">
+            <div className="h-full bg-red-500/60 rounded-full" style={{ width: '25%' }} />
+          </div>
+          <div className="flex justify-between text-[10px]">
+            <span className="text-emerald-400/70">Potential</span>
+            <span className="text-emerald-400 font-semibold">${rewardAmount.toFixed(0)}</span>
+          </div>
+          <div className="h-1 rounded-full bg-white/5 overflow-hidden">
+            <div className="h-full bg-emerald-500/60 rounded-full" style={{ width: '75%' }} />
+          </div>
         </div>
       </div>
 
@@ -141,4 +204,4 @@ export default function RiskEnginePanel() {
       </div>
     </motion.div>
   );
-}
+} 

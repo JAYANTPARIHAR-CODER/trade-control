@@ -10,9 +10,9 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  ReferenceLine,
 } from 'recharts';
 import { marketChartData } from '@/lib/dummyData';
+import { usePortfolioStore } from '@/app/store/portfolio-store';
 
 const timeframes = ['1H', '1D', '1W'];
 
@@ -30,10 +30,11 @@ function CustomTooltip({ active, payload, label }: any) {
 
 export default function MarketChart() {
   const [activeFrame, setActiveFrame] = useState('1D');
+  const positions = usePortfolioStore((s) => s.positions);
+  const spy = positions.find((p) => p.symbol === 'SPY');
 
-  const lastPrice = marketChartData[marketChartData.length - 1]?.price ?? 0;
-  const firstPrice = marketChartData[0]?.price ?? 0;
-  const change = firstPrice ? ((lastPrice - firstPrice) / firstPrice) * 100 : 0;
+  const lastPrice = spy?.currentPrice ?? 0;
+  const change = spy ? ((spy.currentPrice - spy.entryPrice) / spy.entryPrice) * 100 : 0;
   const isPositive = change >= 0;
 
   return (
@@ -43,17 +44,16 @@ export default function MarketChart() {
       transition={{ duration: 0.5, delay: 0.35 }}
       className="glass rounded-2xl p-5 border border-white/[0.06] h-full"
     >
-      {/* Header */}
       <div className="flex items-start justify-between mb-4">
         <div>
           <p className="text-[10px] font-semibold tracking-widest text-white/30 mb-1">LIVE MARKET PRICE</p>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-black text-white">${(lastPrice / 100).toFixed(2)}</span>
+            <span className="text-2xl font-black text-white">${lastPrice.toFixed(2)}</span>
             <span className={`text-sm font-semibold ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>
               {isPositive ? '+' : ''}{change.toFixed(2)}%
             </span>
           </div>
-          <p className="text-xs text-white/25 mt-0.5">S&P 500 Index · Real-time</p>
+          <p className="text-xs text-white/25 mt-0.5">SPY · Real-time</p>
         </div>
         <div className="flex gap-1">
           {timeframes.map((tf) => (
@@ -72,7 +72,6 @@ export default function MarketChart() {
         </div>
       </div>
 
-      {/* Chart */}
       <div className="h-52">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={marketChartData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
@@ -83,29 +82,10 @@ export default function MarketChart() {
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false} />
-            <XAxis
-              dataKey="time"
-              tick={{ fill: 'rgba(255,255,255,0.25)', fontSize: 10 }}
-              axisLine={false}
-              tickLine={false}
-              interval={4}
-            />
-            <YAxis
-              tick={{ fill: 'rgba(255,255,255,0.25)', fontSize: 10 }}
-              axisLine={false}
-              tickLine={false}
-              domain={['dataMin - 2000', 'dataMax + 2000']}
-              tickFormatter={(v) => `$${(v / 100).toFixed(0)}`}
-            />
+            <XAxis dataKey="time" tick={{ fill: 'rgba(255,255,255,0.25)', fontSize: 10 }} axisLine={false} tickLine={false} interval={4} />
+            <YAxis tick={{ fill: 'rgba(255,255,255,0.25)', fontSize: 10 }} axisLine={false} tickLine={false} domain={['dataMin - 2000', 'dataMax + 2000']} tickFormatter={(v) => `$${(v / 100).toFixed(0)}`} />
             <Tooltip content={<CustomTooltip />} />
-            <Line
-              type="monotone"
-              dataKey="price"
-              stroke="url(#lineGradient)"
-              strokeWidth={2}
-              dot={false}
-              animationDuration={1500}
-            />
+            <Line type="monotone" dataKey="price" stroke="url(#lineGradient)" strokeWidth={2} dot={false} animationDuration={1500} />
           </LineChart>
         </ResponsiveContainer>
       </div>

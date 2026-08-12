@@ -12,6 +12,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { portfolioChartData } from '@/lib/dummyData';
+import { usePortfolioStore } from '@/app/store/portfolio-store';
 
 const ranges = ['1M', '3M', '1Y', 'ALL'];
 
@@ -29,10 +30,10 @@ function CustomTooltip({ active, payload, label }: any) {
 
 export default function PortfolioChart() {
   const [activeRange, setActiveRange] = useState('1Y');
+  const portfolioValue = usePortfolioStore((s) => s.portfolioValue);
 
-  const lastValue = portfolioChartData[portfolioChartData.length - 1]?.portfolio ?? 0;
   const firstValue = portfolioChartData[0]?.portfolio ?? 0;
-  const change = firstValue ? ((lastValue - firstValue) / firstValue) * 100 : 0;
+  const change = firstValue ? ((portfolioValue - firstValue) / firstValue) * 100 : 0;
 
   return (
     <motion.div
@@ -45,10 +46,10 @@ export default function PortfolioChart() {
         <div>
           <p className="text-[10px] font-semibold tracking-widest text-white/30 mb-1">PORTFOLIO GROWTH</p>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-black text-white">${lastValue.toLocaleString()}</span>
-            <span className="text-sm font-semibold text-emerald-400">+{change.toFixed(2)}%</span>
+            <span className="text-2xl font-black text-white">${Math.round(portfolioValue).toLocaleString()}</span>
+            <span className="text-sm font-semibold text-emerald-400">{change >= 0 ? '+' : ''}{change.toFixed(2)}%</span>
           </div>
-          <p className="text-xs text-white/25 mt-0.5">Trailing 12 months</p>
+          <p className="text-xs text-white/25 mt-0.5">Live · Trailing 12 months</p>
         </div>
         <div className="flex gap-1">
           {ranges.map((r) => (
@@ -77,28 +78,10 @@ export default function PortfolioChart() {
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false} />
-            <XAxis
-              dataKey="time"
-              tick={{ fill: 'rgba(255,255,255,0.25)', fontSize: 10 }}
-              axisLine={false}
-              tickLine={false}
-            />
-            <YAxis
-              tick={{ fill: 'rgba(255,255,255,0.25)', fontSize: 10 }}
-              axisLine={false}
-              tickLine={false}
-              domain={['dataMin - 20000', 'dataMax + 5000']}
-              tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`}
-            />
+            <XAxis dataKey="time" tick={{ fill: 'rgba(255,255,255,0.25)', fontSize: 10 }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fill: 'rgba(255,255,255,0.25)', fontSize: 10 }} axisLine={false} tickLine={false} domain={['dataMin - 20000', 'dataMax + 5000']} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
             <Tooltip content={<CustomTooltip />} />
-            <Area
-              type="monotone"
-              dataKey="portfolio"
-              stroke="#8B5CF6"
-              strokeWidth={2}
-              fill="url(#areaGradient)"
-              animationDuration={1500}
-            />
+            <Area type="monotone" dataKey="portfolio" stroke="#8B5CF6" strokeWidth={2} fill="url(#areaGradient)" animationDuration={1500} />
           </AreaChart>
         </ResponsiveContainer>
       </div>
