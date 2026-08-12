@@ -1,127 +1,229 @@
-AEGIS — AI Algorithmic Trading Dashboard
+# AEGIS — AI Trading Intelligence Terminal
 
-A premium, full-stack trading intelligence terminal combining real-time portfolio analytics, AI-driven trade signals, and risk management — built to look and feel like a production fintech product (Bloomberg Terminal × Linear × Apple visionOS aesthetic).
+A full-stack, real-time algorithmic trading dashboard combining live market simulation, a machine-learning buy/sell confidence engine, and portfolio risk management — built to demonstrate production-grade real-time systems architecture.
 
-Show Image
-Show Image
-Show Image
+![status](https://img.shields.io/badge/status-active--development-blue)
+![frontend](https://img.shields.io/badge/frontend-Next.js%2013-black)
+![backend](https://img.shields.io/badge/backend-FastAPI-009688)
+![ml](https://img.shields.io/badge/ML-Random%20Forest-orange)
+![language](https://img.shields.io/badge/TypeScript-98.5%25-3178c6)
 
+---
 
-Overview
+## Overview
 
-AEGIS is being built feature-by-feature as a portfolio project demonstrating real-time systems, modern frontend architecture, and (upcoming) AI/ML-driven trading signals with a Python backend.
+AEGIS streams simulated live market prices from a Python backend to a Next.js dashboard over WebSockets, running every position through a Random Forest model in real time to generate buy-confidence scores and BUY / HOLD / SELL recommendations — all reflected instantly across the UI without a page refresh.
 
-Current state: Frontend dashboard UI complete with mock data. Backend, WebSocket live pricing, and ML model integration are in progress.
+This is a two-repository project:
+- **Frontend** (this repo) — [trade-control](https://github.com/JAYANTPARIHAR-CODER/trade-control)
+- **Backend** — [aegis-backend](https://github.com/JAYANTPARIHAR-CODER/aegis-backend)
 
+---
 
-Features
+## Screenshots
 
-✅ Done
+**Dashboard — live portfolio value, P&L, and AI confidence**
+![Dashboard](./docs/screenshots/dashboard.png)
 
+**Trading Signals — Random Forest confidence + BUY/HOLD/SELL recommendation**
+![Trading Signals](./docs/screenshots/trading-signals.png)
 
-Full dashboard UI — portfolio value, daily P&L, active positions, AI confidence cards
-Live market price chart & portfolio growth chart (Recharts)
-Portfolio allocation donut chart
-Open positions table (symbol, side, qty, entry/current price, P&L)
-AI Intelligence panel (buy confidence, sentiment, volatility index)
-Risk Engine panel (emergency liquidate, risk meter, exposure gauge)
-Activity timeline feed
-Multi-page routing: Dashboard, Portfolio, Analytics, Trading Signals, Risk Engine, Orders
-Dark glassmorphism theme, fully responsive layout
+**Portfolio — live per-position P&L and buy confidence**
+![Portfolio](./docs/screenshots/portfolio.png)
 
+**Risk Engine — risk/reward breakdown with Emergency Liquidate**
+![Risk Engine](./docs/screenshots/risk-engine.png)
 
-🚧 In Progress
+*(Add your screenshots to `docs/screenshots/` and update paths above.)*
 
+---
 
-Zustand global state management
-FastAPI backend (Python)
-Simulated live price engine via WebSocket
-Real-time price updates without refresh
+## Architecture
 
+```
+                    ┌─────────────────────────┐
+                    │   Price Simulator        │
+                    │   (price_engine.py)      │
+                    │   random walk per ticker │
+                    └────────────┬─────────────┘
+                                 │
+                    ┌────────────▼─────────────┐
+                    │   Feature Engineering     │
+                    │   Return · MA5 · MA10     │
+                    │   MACD · RSI · Volatility │
+                    │   Momentum                │
+                    └────────────┬─────────────┘
+                                 │
+                    ┌────────────▼─────────────┐
+                    │   Random Forest Model     │
+                    │   (buy_sell_model.pkl)    │
+                    │   → Buy Confidence %      │
+                    └────────────┬─────────────┘
+                                 │
+                    ┌────────────▼─────────────┐
+                    │   FastAPI + WebSocket     │
+                    │   /ws/price (1s interval) │
+                    │   /api/liquidate          │
+                    │   /api/reset              │
+                    └────────────┬─────────────┘
+                                 │  ws://localhost:8000/ws/price
+                    ┌────────────▼─────────────┐
+                    │   useLivePrice() hook     │
+                    │   Next.js WebSocket client│
+                    └────────────┬─────────────┘
+                                 │
+                    ┌────────────▼─────────────┐
+                    │   Zustand Store           │
+                    │   positions · portfolio   │
+                    │   value · buyConfidence   │
+                    └────────────┬─────────────┘
+                                 │
+              ┌──────────────────┼──────────────────┐
+              ▼                  ▼                   ▼
+        Dashboard          Trading Signals      Portfolio / Orders
+        Hero Cards         AI Recommendation    Live P&L Table
+```
 
-📋 Planned
+---
 
+## Features
 
-ML-based buy/sell signal prediction (Logistic Regression → Random Forest → XGBoost)
-Portfolio P&L calculation engine
-Emergency Liquidate action (backend-triggered)
-Deployment: Frontend → Vercel/Netlify, Backend → Railway/Render
+### Live Data Pipeline
+- Simulated multi-ticker price feed (AAPL, MSFT, NVDA, SPY, TSLA), updating every second via WebSocket
+- Zero polling — all updates pushed from backend to frontend in real time
+- Live portfolio value, computed as the true sum of `qty × currentPrice` across all positions
 
+### Machine Learning
+- Random Forest classifier trained on 7 engineered features: **return, MA5, MA10, MACD, RSI, volatility, momentum**
+- Per-ticker live buy-confidence score, recalculated on every price tick
+- Aggregate confidence displayed on Dashboard with dynamic **BUY / HOLD / SELL** badge
 
+### Risk Management
+- Risk Engine panel with per-ticker risk/reward breakdown (entry, take-profit levels, stop-loss, R:R ratio)
+- **Emergency Liquidate** — real backend action (`POST /api/liquidate`) that freezes all live price updates
+- **Reset Portfolio** — real backend action (`POST /api/reset`) that resumes trading
 
-Tech Stack
+### Dashboard
+- Portfolio Value, Daily Profit, Active Positions, Buy Confidence — all live
+- Open Positions table with live Current Price, P&L, and per-ticker Buy Confidence
+- Portfolio Allocation donut chart
+- Multi-page routing: Dashboard, Portfolio, Analytics, Trading Signals, Risk Engine, Orders
 
-Frontend
+### Design
+- Dark glassmorphism theme, inspired by Bloomberg Terminal, Linear, and Apple visionOS
+- Framer Motion micro-interactions throughout
+- Fully responsive, built with Tailwind CSS + shadcn/ui
 
+---
 
-Next.js 13 (App Router)
-TypeScript
-Tailwind CSS + shadcn/ui
-Recharts (charts)
-Framer Motion (animations)
-Zustand (state management)
+## Tech Stack
 
+**Frontend**
+- Next.js 13 (App Router) · TypeScript
+- Tailwind CSS + shadcn/ui
+- Zustand — global state management
+- Recharts — live charts
+- Framer Motion — animations
 
-Backend (planned)
+**Backend**
+- FastAPI (Python) · Uvicorn
+- WebSockets — real-time price + ML confidence streaming
+- scikit-learn — Random Forest classifier
 
+**ML Pipeline**
+- Features: Return, MA5, MA10, MACD, RSI (14), Volatility, Momentum
+- Model: `RandomForestClassifier(n_estimators=100, max_depth=5)`
+- Output: per-ticker buy probability (0–100%)
 
-FastAPI (Python)
-WebSockets (real-time price streaming)
-Scikit-learn / XGBoost (ML trade signal prediction)
+---
 
+## Project Structure
 
-Deployment
-
-
-Netlify (frontend, see netlify.toml)
-
-
-
-Project Structure
-
-aegis/
-├── app/                      # Next.js App Router pages
-│   ├── page.tsx              # Dashboard
+```
+project/                          # frontend (this repo)
+├── app/
+│   ├── page.tsx                  # Dashboard
 │   ├── portfolio/
 │   ├── analytics/
 │   ├── trading-signals/
 │   ├── risk-engine/
-│   └── orders/
+│   ├── orders/
+│   └── store/
+│       └── portfolio-store.ts    # Zustand store
 ├── components/
-│   ├── aegis/                # Feature components (charts, panels, nav)
-│   └── ui/                   # shadcn/ui primitives
-├── store/                    # Zustand stores (in progress)
-├── lib/
+│   └── aegis/                    # HeroCards, OpenPositions, RiskEnginePanel, etc.
 ├── hooks/
-└── backend/                  # FastAPI service (planned)
-    ├── main.py
-    ├── routes.py
-    ├── models.py
-    └── ml/
+│   └── use-live-price.ts         # WebSocket client hook
+└── lib/
 
+aegis-backend/                    # backend (separate repo)
+├── main.py                       # FastAPI app + WebSocket + REST endpoints
+├── price_engine.py               # Price simulation + feature engineering
+├── ml_service.py                 # Model loading + prediction
+├── buy_sell_model.pkl            # Trained Random Forest model
+└── requirements.txt
+```
 
-Getting Started
+---
 
-bash# Install dependencies
+## Getting Started
+
+### 1. Backend
+
+```bash
+cd aegis-backend
+python -m venv venv
+venv\Scripts\activate          # Windows
+# source venv/bin/activate     # macOS/Linux
+
+pip install -r requirements.txt
+
+uvicorn main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Backend runs at `http://localhost:8000`. Interactive API docs at `http://localhost:8000/docs`.
+
+### 2. Frontend
+
+```bash
+cd project
 npm install
-
-# Run the dev server
 npm run dev
+```
 
-Open http://localhost:3000.
+Open [http://localhost:3000](http://localhost:3000).
 
+**Both servers must run simultaneously** for live data to flow.
 
-Roadmap
+---
 
+## API Reference
 
-Build dashboard UI with mock data
-Wire up multi-page routing
-Add Zustand for centralized state
-Build FastAPI backend + simulated price feed
-Connect frontend to backend via WebSocket for live prices
-Add portfolio P&L calculation from live prices
-Train and integrate ML buy/sell signal model
-Build Risk Engine backend logic (emergency liquidate)
-Deploy frontend + backend
+| Endpoint | Method | Description |
+|---|---|---|
+| `/` | GET | Health check |
+| `/ws/price` | WebSocket | Streams `{ symbol: { price, buyConfidence } }` every second |
+| `/api/liquidate` | POST | Locks the portfolio, freezes all price updates |
+| `/api/reset` | POST | Unlocks the portfolio, resumes live updates |
 
+---
 
+## Roadmap
+
+- [x] Real-time multi-ticker price simulation
+- [x] WebSocket streaming (no polling)
+- [x] Zustand global state
+- [x] Random Forest ML model with 7 engineered features
+- [x] Live per-position buy confidence
+- [x] Emergency Liquidate / Reset backend actions
+- [ ] Live progress-to-target indicator in Risk Engine
+- [ ] Real market data integration (Yahoo Finance / Alpha Vantage)
+- [ ] Trade history log
+- [ ] Docker Compose for one-command startup
+- [ ] Deployment: Vercel (frontend) + Railway/Render (backend)
+
+---
+
+## License
+
+Private project — not currently licensed for reuse.
