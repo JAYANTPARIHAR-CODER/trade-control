@@ -10,8 +10,8 @@ export function useLivePrice() {
   useEffect(() => {
     setMounted(true);
     const ws = new WebSocket(
-  `${process.env.NEXT_PUBLIC_API_URL!.replace('https://', 'wss://')}/ws/price`
-);
+      `${process.env.NEXT_PUBLIC_API_URL!.replace('https://', 'wss://')}/ws/price`
+    );
 
     ws.onopen = () => setConnected(true);
     ws.onclose = () => setConnected(false);
