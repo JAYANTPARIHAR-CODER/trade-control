@@ -34,7 +34,8 @@ export default function RiskEnginePanel() {
   const handleLiquidate = async () => {
     setLiquidating(true);
     try {
-      const res = await fetch('http://localhost:8000/api/liquidate', { method: 'POST' });
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/liquidate`, {method: 'POST'
+      })
       const data = await res.json();
       console.log(data.message);
     } catch (err) {
@@ -47,7 +48,8 @@ export default function RiskEnginePanel() {
   const handleReset = async () => {
     setResetting(true);
     try {
-      const res = await fetch('http://localhost:8000/api/reset', { method: 'POST' });
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/reset`, {
+        method: 'POST'})
       const data = await res.json();
       console.log(data.message);
       setRiskValue(35);
