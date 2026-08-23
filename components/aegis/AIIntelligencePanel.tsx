@@ -19,14 +19,32 @@ function getRecommendation(confidence: number) {
   return { label: 'SELL', color: '#EF4444', emoji: '🔴' };
 }
 
-function SignalCard({ signal, index, liveValue }: { signal: AISignal; index: number; liveValue?: string }) {
+// NEW: returns a glow shadow based on confidence level
+function getGlow(confidence: number) {
+  if (confidence > 60) return '0 0 24px rgba(34, 197, 94, 0.25)';  // green glow
+  if (confidence < 40) return '0 0 24px rgba(239, 68, 68, 0.25)';  // red glow
+  return 'none'; // neutral, no glow
+}
+
+function SignalCard({
+  signal,
+  index,
+  liveValue,
+  glow,
+}: {
+  signal: AISignal;
+  index: number;
+  liveValue?: string;
+  glow?: string;
+}) {
   const Icon = iconMap[signal.id] || Brain;
   return (
     <motion.div
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: 0.6 + index * 0.08 }}
-      className="glass glass-hover rounded-2xl p-4 border border-white/[0.06] relative overflow-hidden"
+      className="glass glass-hover rounded-2xl p-4 border border-white/[0.06] relative overflow-hidden transition-shadow duration-700"
+      style={{ boxShadow: glow }}
     >
       <div
         className="absolute -top-6 -right-6 w-16 h-16 rounded-full opacity-10 blur-xl"
@@ -51,10 +69,9 @@ function SignalCard({ signal, index, liveValue }: { signal: AISignal; index: num
 }
 
 export default function AIIntelligencePanel() {
-  // PortfolioState may not include buyConfidence in its type definition.
-  // Cast selector state to `any` to safely access runtime property without TypeScript error.
   const buyConfidence = usePortfolioStore((s) => (s as any).buyConfidence ?? 0);
   const rec = getRecommendation(buyConfidence);
+  const glow = getGlow(buyConfidence);
 
   return (
     <motion.div
@@ -88,6 +105,7 @@ export default function AIIntelligencePanel() {
             signal={s}
             index={i}
             liveValue={s.id === '1' ? `${buyConfidence}%` : undefined}
+            glow={s.id === '1' ? glow : undefined}
           />
         ))}
       </div>
